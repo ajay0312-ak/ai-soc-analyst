@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI SOC Analyst Dashboard</title>
+<style>
+:root {
+  --bg: #0b1120;
+  --panel: #151f32;
+  --border: #26344b;
+  --text: #e8eef8;
+  --muted: #94a3b8;
+  --blue: #3b82f6;
+  --green: #22c55e;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+header {
+  padding: 22px 5%;
+  background: #111b2d;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+h1 { margin: 0; font-size: 24px; }
+header p { margin: 6px 0 0; color: var(--muted); }
+.status { color: var(--green); font-size: 13px; }
+main { max-width: 1200px; margin: auto; padding: 28px 20px; }
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.card, .panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+.stat-label { color: var(--muted); font-size: 14px; }
+.stat-number { font-size: 30px; font-weight: bold; margin-top: 10px; }
+.panel { margin-bottom: 22px; }
+h2 { margin: 0 0 16px; font-size: 19px; }
+label { display: block; margin: 14px 0 8px; color: var(--muted); }
+textarea, input {
+  width: 100%;
+  padding: 12px;
+  background: #0b1425;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
+}
+textarea { min-height: 180px; resize: vertical; }
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 11px 17px;
+  background: var(--blue);
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 14px;
+}
+button:disabled { opacity: .55; cursor: wait; }
+button.secondary { background: #334155; }
+button:hover { filter: brightness(1.12); }
+.message { color: var(--muted); margin-top: 12px; white-space: pre-wrap; }
+.alert {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 16px;
+  margin-top: 12px;
+  background: #101a2b;
+}
+.alert h3 { margin: 0 0 8px; }
+.meta { color: var(--muted); font-size: 13px; line-height: 1.7; }
+.severity {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #334155;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.severity.high, .severity.critical { background: #7f1d1d; color: #fecaca; }
+.severity.medium { background: #78350f; color: #fde68a; }
+.severity.low { background: #14532d; color: #bbf7d0; }
+.report {
+  background: #0b1425;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 18px;
+  margin-top: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.report h3 { color: #93c5fd; margin-bottom: 5px; }
+.report pre { white-space: pre-wrap; font-family: inherit; }
+.empty { color: var(--muted); }
+footer { text-align: center; color: var(--muted); padding: 25px; font-size: 13px; }
+@media(max-width:650px) {
+  .stats { grid-template-columns: 1fr; }
+  header { align-items: flex-start; flex-direction: column; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🛡️ AI SOC Analyst</h1>
+    <p>Local AI-powered Security Operations Center</p>
+  </div>
+  <div class="status">● Local system</div>
+</header>
+
+<main>
+  <section class="stats">
+    <div class="card">
+      <div class="stat-label">Total Alerts</div>
+      <div class="stat-number" id="totalAlerts">0</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">High / Critical Alerts</div>
+      <div class="stat-number" id="highAlerts">0</div>
+    </div>
+    <div class="card">
+      <div class="stat-label">Investigations</div>
+      <div class="stat-number" id="investigations">0</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>📄 Security Log Analyzer</h2>
+    <p class="meta">Paste SSH authentication logs below to detect suspicious login activity.</p>
+    <label for="logs">Security log content</label>
+    <textarea id="logs" placeholder="Paste your SSH authentication logs here..."></textarea>
+    <button id="analyzeBtn" onclick="analyzeLogs()">Analyze Logs</button>
+    <div class="message" id="analyzeMessage"></div>
+  </section>
+
+  <section class="panel">
+    <h2>🚨 Detected Alerts</h2>
+    <div id="alertsList" class="empty">No alerts yet. Analyze security logs to get started.</div>
+  </section>
+
+  <section class="panel">
+    <h2>🤖 AI Investigation Report</h2>
+    <div id="report" class="empty">Select Investigate on an alert to generate an AI report.</div>
+  </section>
+</main>
+
+<footer>AI SOC Analyst · Local AI investigation · Read-only security analysis</footer>
+
+<script>
+let alerts = [];
+let investigationCount = 0;
+
+function updateStats() {
+  document.getElementById("totalAlerts").textContent = alerts.length;
+  document.getElementById("highAlerts").textContent =
+    alerts.filter(a => ["HIGH", "CRITICAL"].includes(String(a.severity).toUpperCase())).length;
+  document.getElementById("investigations").textContent = investigationCount;
+}
+
+function showMessage(id, text) {
+  document.getElementById(id).textContent = text;
+}
+
+function renderAlerts() {
+  const container = document.getElementById("alertsList");
+  if (!alerts.length) {
+    container.className = "empty";
+    container.textContent = "No alerts detected.";
+    updateStats();
+    return;
+  }
+
+  container.className = "";
+  container.replaceChildren();
+
+  alerts.forEach((alert, index) => {
+    const item = document.createElement("div");
+    item.className = "alert";
+
+    const title = document.createElement("h3");
+    title.textContent = alert.title || alert.alert_type || "Security alert";
+
+    const severity = document.createElement("span");
+    const level = String(alert.severity || "UNKNOWN").toLowerCase();
+    severity.className = "severity " + level;
+    severity.textContent = String(alert.severity || "UNKNOWN").toUpperCase();
+
+    const details = document.createElement("div");
+    details.className = "meta";
+    details.textContent =
+      "Source IP: " + (alert.source_ip || "Unknown") +
+      " · Failed attempts: " + (alert.failed_attempts ?? "N/A") +
+      " · Confidence: " + (alert.confidence ?? "N/A");
+
+    const description = document.createElement("p");
+    description.textContent = alert.description || "";
+
+    const button = document.createElement("button");
+    button.textContent = "Investigate with AI";
+    button.onclick = () => investigateAlert(index);
+
+    item.append(title, severity, details, description, button);
+    container.appendChild(item);
+  });
+
+  updateStats();
+}
+
+async function analyzeLogs() {
+  const logText = document.getElementById("logs").value.trim();
+  if (!logText) {
+    showMessage("analyzeMessage", "Please paste security logs first.");
+    return;
+  }
+
+  const button = document.getElementById("analyzeBtn");
+  button.disabled = true;
+  button.textContent = "Analyzing...";
+  showMessage("analyzeMessage", "Sending logs to the detection engine...");
+
+  try {
+    const response = await fetch("/api/v1/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        log_text: logText,
+        threshold: 3,
+        window_seconds: 120
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || "Log analysis failed (HTTP " + response.status + ")");
+    }
+
+    if (!Array.isArray(data)) {
+      throw new Error("Unexpected response from the analysis API.");
+    }
+
+    alerts = data;
+    renderAlerts();
+    showMessage("analyzeMessage", "Analysis complete. " + data.length + " alert(s) detected.");
+  } catch (error) {
+    showMessage("analyzeMessage", "Error: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Analyze Logs";
+  }
+}
+
+function addReportSection(container, heading, value) {
+  const section = document.createElement("section");
+  const title = document.createElement("h3");
+  title.textContent = heading;
+  section.appendChild(title);
+
+  if (value == null || value === "") {
+    const empty = document.createElement("p");
+    empty.textContent = "Not provided";
+    section.appendChild(empty);
+  } else if (Array.isArray(value)) {
+    const list = document.createElement("ul");
+    value.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = typeof item === "string"
+        ? item
+        : JSON.stringify(item, null, 2);
+      list.appendChild(li);
+    });
+    section.appendChild(list);
+  } else {
+    const content = document.createElement("p");
+    content.textContent = typeof value === "string"
+      ? value
+      : JSON.stringify(value, null, 2);
+    section.appendChild(content);
+  }
+
+  container.appendChild(section);
+}
+async function investigateAlert(index) {
+  const alert = alerts[index];
+  if (!alert) return;
+
+  const report = document.getElementById("report");
+  report.className = "report";
+  report.textContent = "AI is investigating the alert. Please wait...";
+
+  try {
+    const response = await fetch("/api/v1/investigate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(alert)
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data.detail || "Investigation failed (HTTP " + response.status + ")");
+    }
+
+    investigationCount++;
+    updateStats();
+    report.replaceChildren();
+
+    addReportSection(report, "Incident Summary", data.incident_summary);
+    addReportSection(report, "Confirmed Observations", data.confirmed_observations);
+    addReportSection(report, "Hypotheses", data.hypotheses);
+    addReportSection(report, "Evidence References", data.evidence_references);
+    addReportSection(report, "MITRE ATT&CK", data.mitre_attack);
+    addReportSection(report, "Risk Assessment", data.risk_assessment);
+    addReportSection(report, "Recommended Next Steps", data.recommended_next_steps);
+    addReportSection(report, "Analyst Conclusion", data.analyst_conclusion);
+
+  } catch (error) {
+    report.textContent = "Investigation error: " + error.message;
+  }
+}
+
+updateStats();
+</script>
+</body>
+</html>
