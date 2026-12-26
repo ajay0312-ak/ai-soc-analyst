@@ -125,3 +125,14 @@ Current verified result: 14 tests passed.
 ## 9. Project Status
 
 Core SSH detection, local AI investigation, dashboard integration, audit logging and automated tests have been implemented and demonstrated.
+
+## Screenshots
+
+### AI SOC Analyst Dashboard
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Detected Security Alerts
+![Detected Alerts](docs/screenshots/detected-alerts.png)
+
+### AI Investigation Report
+![Investigation Report](docs/screenshots/investigation-report.png)
