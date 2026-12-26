@@ -134,6 +134,6 @@ Core SSH detection, local AI investigation, dashboard integration, audit logging
 ### 2. Detected Security Alerts
 ![Detected Alerts](docs/screenshots/detected-alerts.png)
 
-### 3. AI Investigation Report
-![Investigation Report](docs/screenshots/investigation-report.jpeg)
+### 3. AI Investigation report
+![AI Investigation Report](docs/screenshots/investigation-report.png)
 
