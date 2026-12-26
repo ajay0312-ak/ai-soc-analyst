@@ -128,11 +128,12 @@ Core SSH detection, local AI investigation, dashboard integration, audit logging
 
 ## Screenshots
 
-### AI SOC Analyst Dashboard
+### 1. AI SOC Analyst Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
 
-### Detected Security Alerts
+### 2. Detected Security Alerts
 ![Detected Alerts](docs/screenshots/detected-alerts.png)
 
-### AI Investigation Report
-![Investigation Report](docs/screenshots/investigation-report.png)
+### 3. AI Investigation Report
+![Investigation Report](docs/screenshots/investigation-report.jpeg)
+
